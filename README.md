@@ -1,2 +1,71 @@
-# -Australian-airport-analysis
-Australian airport traffic and passenger demand analysis using Python, SQL and interactive dashboards.
+# Aviation Operations & Data Quality Analysis
+
+航空运行数据分析与异常识别
+
+基于真实 ADS-B 航空器轨迹、机场参考数据及 ACAS 防撞告警的离线分析项目，源于 COMP9321 课程实践。项目覆盖原始数据接入、质量审计、机场空间关联、规则异常检测与多维可视化。
+
+**技术：** Python 3.13、Pandas、NumPy、SciPy cKDTree、Matplotlib；Seaborn 用于图表样式。
+
+## 分析内容
+
+1. **数据接入与质量治理：** 识别普通 JSON 与 gzip 压缩载荷，按 UTC 时间窗口筛选轨迹，分批清洗并采用分类编码与紧凑数值类型存储。检查时间冲突、缺失测量、陈旧位置和位置/高度跳变等问题，根据问题性质分别剔除、置空或保留标记。
+2. **机场关联与交互推断：** 使用包围盒预筛选、Haversine 球面距离和 cKDTree 最近邻查询完成空间关联，结合相对高度、地空状态转换及时间间隔推断途经、地面活动和起降行为。支持 ICAO/IATA 代码查询，并保留邻近机场归属歧义证据。
+3. **异常与活动分析：** 基于观测中断、高度突变、速度突变和位置跳变四类规则识别异常，使用 `merge_asof` 关联 ACAS 告警；归并重复告警报告，比较分组中位数及四分位距，并生成地理分布、分时统计和时间—高度热力图。
+
+## 已保存结果
+
+数据窗口为 **2026-10-01 21:00–23:00 UTC**，结束时刻不包含。
+
+- 清洗前 **11,223,266** 条轨迹记录，清洗后 **11,223,202** 条。
+- 输出覆盖 **14 类质量问题检查**的 [质量审计报告](reports/data_quality_report.csv)，其中部分检查项的异常数量为零。
+- SYD 查询产生 **349 条机场交互摘要**，统计单位是航空器访问片段，而非航班数。
+- 四类规则输出 **13,168 条检出记录**，同一观测可能触发多个规则。
+- 在 ACAS 相关航空器的 **57 个定向抽取异常观测**中，**9 个**按标识及 ±60 秒容差匹配告警。该定向样本不用于计算准确率或召回率。
+
+上述数字来自原课程项目的已保存输出及分析文字，并非重新执行全量数据流程所得。
+
+## 结果预览
+
+### 轨迹异常的地理分布与时间统计
+
+![轨迹异常分布及分时规则检出数量](reports/figures/trajectory_anomalies.png)
+
+### 告警分组与观测垂直速度
+
+![不同告警措辞组的观测垂直速度中位数与四分位距](reports/figures/acas_vertical_rates.png)
+
+### 时间与高度联合活动分析
+
+![各小时与高度分层内不同跟踪标识数量](reports/figures/activity_heatmap.png)
+
+## 数据来源
+
+- [ADSB.lol 2026 历史数据仓库](https://github.com/adsblol/globe_history_2026/)：原分析使用 2026-10-01 production release 中的航空器轨迹与 ACAS 告警数据。
+- [airportsdata](https://github.com/mborsetti/airportsdata)：机场参考数据。机场数据版本变化可能影响关联结果。
+
+原始数据不纳入展示仓库。使用与再分发须遵守相应数据许可。
+
+## 文件结构
+
+```text
+Aviation-operations-analysis/
+├── README.md
+└── reports/
+    ├── data_quality_report.csv
+    └── figures/
+        ├── trajectory_anomalies.png
+        ├── acas_vertical_rates.png
+        └── activity_heatmap.png
+```
+
+## 项目说明
+
+本页面为个人课程项目的成果展示，原始课程题目、作业 Notebook 和解答代码不在展示仓库中公开。后续可在独立分析需求下扩展可视化、数据库查询及交互式看板。
+
+## 解释与限制
+
+- 当前实现按文件、批次处理，但最终清洗结果仍保留在内存中；单个源文件也会整体解压解析。全量运行需要足够内存，不能理解为恒定内存处理。
+- 机场起降属于轨迹证据推断，不能替代官方航班记录。
+- 规则异常可能反映传感器、覆盖或时序问题；与 ACAS 未匹配不意味着异常是假的，匹配也不表示因果关系。
+- ACAS 措辞分组是分析者定义的代理，而非官方严重度；临时 episode 分组不等同于独立事故。
+- 活动量按每个时间/高度单元内的不同标识统计，同一航空器可跨单元出现。两小时窗口可提供探索线索，不能直接推导全天规律或人员配置收益。

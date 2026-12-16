@@ -1,0 +1,7 @@
+metric,value
+total_intervals,727018.0
+median_interval_seconds,4.019999981
+gap_over_30s_count,8174.0
+gap_over_30s_pct,1.124318792657128
+gap_over_60s_count,4752.0
+gap_over_60s_pct,0.6536289335339703

@@ -1,71 +1,104 @@
-# Aviation Operations & Data Quality Analysis
+# Flight Tracking Continuity Analysis
 
-航空运行数据分析与异常识别
+**航空轨迹观测连续性分析 | Python · Pandas · SQLite · SQL · Tableau**
 
-基于真实 ADS-B 航空器轨迹、机场参考数据及 ACAS 防撞告警的离线分析项目，源于 COMP9321 课程实践。项目覆盖原始数据接入、质量审计、机场空间关联、规则异常检测与多维可视化。
+An independent portfolio project exploring the completeness and temporal continuity of real-world aircraft trajectory observations. It combines reproducible sampling, data quality assessment, SQL analytics and interactive business intelligence reporting.
 
-**技术：** Python 3.13、Pandas、NumPy、SciPy cKDTree、Matplotlib；Seaborn 用于图表样式。
+## Interactive Dashboard
 
-## 分析内容
+[**Open the Tableau Public dashboard →**](https://public.tableau.com/views/FlightTrackingContinuityDashboard/Dashboard1?:language=en-US&:sid=&:redirect=auth&:display_count=n&:origin=viz_share_link)
 
-1. **数据接入与质量治理：** 识别普通 JSON 与 gzip 压缩载荷，按 UTC 时间窗口筛选轨迹，分批清洗并采用分类编码与紧凑数值类型存储。检查时间冲突、缺失测量、陈旧位置和位置/高度跳变等问题，根据问题性质分别剔除、置空或保留标记。
-2. **机场关联与交互推断：** 使用包围盒预筛选、Haversine 球面距离和 cKDTree 最近邻查询完成空间关联，结合相对高度、地空状态转换及时间间隔推断途经、地面活动和起降行为。支持 ICAO/IATA 代码查询，并保留邻近机场归属歧义证据。
-3. **异常与活动分析：** 基于观测中断、高度突变、速度突变和位置跳变四类规则识别异常，使用 `merge_asof` 关联 ACAS 告警；归并重复告警报告，比较分组中位数及四分位距，并生成地理分布、分时统计和时间—高度热力图。
+The dashboard contains three KPI cards, an aircraft-level scatter plot, a continuity segmentation chart and a Top 10 long-gap ranking. Select a continuity category to explore the corresponding observations in the scatter plot.
 
-## 已保存结果
+## Project Overview
 
-数据窗口为 **2026-10-01 21:00–23:00 UTC**，结束时刻不包含。
+The project investigates the frequency and continuity of aircraft position observations in an archived flight-tracking dataset. Its purpose is to identify differences in observation quality and communicate the limitations of tracking data, rather than to assess flight safety or actual airspace coverage.
 
-- 清洗前 **11,223,266** 条轨迹记录，清洗后 **11,223,202** 条。
-- 输出覆盖 **14 类质量问题检查**的 [质量审计报告](reports/data_quality_report.csv)，其中部分检查项的异常数量为零。
-- SYD 查询产生 **349 条机场交互摘要**，统计单位是航空器访问片段，而非航班数。
-- 四类规则输出 **13,168 条检出记录**，同一观测可能触发多个规则。
-- 在 ACAS 相关航空器的 **57 个定向抽取异常观测**中，**9 个**按标识及 ±60 秒容差匹配告警。该定向样本不用于计算准确率或召回率。
+## Key Results
 
-上述数字来自原课程项目的已保存输出及分析文字，并非重新执行全量数据流程所得。
+| Metric | Result |
+| --- | ---: |
+| Available trajectory files | 76,917 |
+| Randomly selected files | 500 |
+| Extracted observations | 728,166 |
+| Retained observations after cleaning | 728,165 |
+| Valid consecutive observation intervals | 727,018 |
+| Median observation interval | 4.02 seconds |
+| Intervals over 30 seconds | 8,174 (1.12%) |
+| Intervals over 60 seconds | 4,752 (0.65%) |
+| Aircraft IDs with at least 100 intervals | 428 |
 
-## 结果预览
+The Tableau aircraft-count KPI shows 493 identifiers with valid intervals; the 500 figure refers to the original sampled files and identifiers before interval aggregation. The overall long-gap rate is calculated as the total number of intervals exceeding 60 seconds divided by the total number of valid intervals, not the average of aircraft-level percentages.
 
-### 轨迹异常的地理分布与时间统计
+## Analytical Workflow
 
-![轨迹异常分布及分时规则检出数量](reports/figures/trajectory_anomalies.png)
+```mermaid
+flowchart LR
+    A[Historical trajectory JSON / gzip] --> B[Random sample: 500 files]
+    B --> C[Data validation and cleaning]
+    C --> D[Observation interval features]
+    D --> E[SQLite and SQL analytics]
+    E --> F[Matplotlib charts and CSV reports]
+    F --> G[Tableau dashboard]
+```
 
-### 告警分组与观测垂直速度
+- **Data ingestion:** detect gzip compression, parse nested JSON, extract timestamps and position attributes; sample files reproducibly using random seed 42.
+- **Data quality:** profile missing values and duplicates, validate coordinate ranges, preserve ground-state information separately from numerical altitude.
+- **Feature engineering:** collapse repeated aircraft timestamps for temporal analysis and calculate consecutive observation intervals using grouped time differences.
+- **SQL analytics:** load interval-level and aircraft-level tables into SQLite; use aggregation, ranking, CTEs and `CASE WHEN` to calculate and compare metrics.
+- **BI reporting:** export analytical CSVs, create Tableau calculated fields, weighted KPIs, sample-size filters, rankings and interactive chart filtering.
 
-![不同告警措辞组的观测垂直速度中位数与四分位距](reports/figures/acas_vertical_rates.png)
+## Visualisations
 
-### 时间与高度联合活动分析
+### Observation interval distribution (up to 60 seconds)
 
-![各小时与高度分层内不同跟踪标识数量](reports/figures/activity_heatmap.png)
+![Distribution of observation intervals](figures/interval_distribution.png)
 
-## 数据来源
+### Observation interval percentiles
 
-- [ADSB.lol 2026 历史数据仓库](https://github.com/adsblol/globe_history_2026/)：原分析使用 2026-10-01 production release 中的航空器轨迹与 ACAS 告警数据。
-- [airportsdata](https://github.com/mborsetti/airportsdata)：机场参考数据。机场数据版本变化可能影响关联结果。
+![Observation interval percentiles](figures/interval_percentiles.png)
 
-原始数据不纳入展示仓库。使用与再分发须遵守相应数据许可。
+### Aircraft continuity segmentation
 
-## 文件结构
+![Aircraft continuity segments](figures/continuity_segments.png)
+
+## Findings
+
+- Half of the observed intervals were no longer than 4.02 seconds, and 95% were no longer than 19.88 seconds.
+- The mean interval (21.45 seconds) exceeds the median, indicating a right-skewed distribution with a long tail.
+- Among 428 aircraft IDs with at least 100 intervals, 308 have a long-gap rate of at most 1%, 109 have a rate above 1% and at most 5%, and 11 have a rate above 5%.
+- Aggregate statistics can obscure differences across aircraft identifiers. Aircraft-level rankings support further data quality investigation rather than safety risk assessment.
+
+## Repository Structure
 
 ```text
 Aviation-operations-analysis/
 ├── README.md
+├── requirements.txt
+├── notebooks/
+│   └── coverage_analysis.ipynb
+├── figures/
+│   ├── interval_distribution.png
+│   ├── interval_percentiles.png
+│   └── continuity_segments.png
 └── reports/
-    ├── data_quality_report.csv
-    └── figures/
-        ├── trajectory_anomalies.png
-        ├── acas_vertical_rates.png
-        └── activity_heatmap.png
+    ├── aircraft_continuity_summary.csv
+    ├── continuity_kpis.csv
+    └── continuity_segments.csv
 ```
 
-## 项目说明
+## Data Source and Reproduction
 
-本页面为个人课程项目的成果展示，原始课程题目、作业 Notebook 和解答代码不在展示仓库中公开。后续可在独立分析需求下扩展可视化、数据库查询及交互式看板。
+- Source: [adsb.lol historical data archive](https://www.adsb.lol/docs/open-data/historical), using aircraft trajectory files from the 2026-10-01 archive. The data provider publishes its archive under the [Open Database License (ODbL) 1.0](https://opendatacommons.org/licenses/odbl/1-0/).
+- Use the corresponding production release and extract its `traces/` directory. Raw trajectory files are not distributed in this repository. The saved results depend on the exact source release and file set.
+- Install the Python dependencies with `python -m pip install -r requirements.txt`. In the notebook, set `data_dir` to the extracted `traces/` directory and run the cells in order from a fresh kernel. Use the repository root or its `notebooks/` directory as the working directory.
+- The sampling uses a sorted file list and seed 42. Identical source files and the same analysis environment are needed to reproduce the saved figures and statistics.
+- Analytical CSVs and visualisations derived from the archive are attributed to adsb.lol; redistribution of derived databases is subject to ODbL 1.0. Aircraft identifiers in the Tableau CSV are replaced with sequential sample labels, which are not guaranteed to provide anonymity.
 
-## 解释与限制
+## Limitations and Scope
 
-- 当前实现按文件、批次处理，但最终清洗结果仍保留在内存中；单个源文件也会整体解压解析。全量运行需要足够内存，不能理解为恒定内存处理。
-- 机场起降属于轨迹证据推断，不能替代官方航班记录。
-- 规则异常可能反映传感器、覆盖或时序问题；与 ACAS 未匹配不意味着异常是假的，匹配也不表示因果关系。
-- ACAS 措辞分组是分析者定义的代理，而非官方严重度；临时 episode 分组不等同于独立事故。
-- 活动量按每个时间/高度单元内的不同标识统计，同一航空器可跨单元出现。两小时窗口可提供探索线索，不能直接推导全天规律或人员配置收益。
+- The 500-file sample is exploratory; it is not a representative sample of global traffic or receiver coverage.
+- Gaps may reflect aircraft activity, data recording practices or receiver availability. They cannot be attributed to a single cause from these data alone.
+- The 30- and 60-second thresholds and the minimum of 100 intervals are analyst-defined exploratory choices, not official aviation safety standards.
+- The overall KPIs and the filtered aircraft-level charts use different statistical populations; the Top 10 ranking uses the filtered population.
+- This portfolio extends experience gained in COMP9321 through a distinct sampling and continuity analysis workflow. Original assignment questions, solution code and course-only materials are excluded from the public portfolio. AI assistance was used during development and documentation.

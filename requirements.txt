@@ -1,4 +1,12 @@
-pandas
-numpy
-matplotlib
-ipykernel
+# Database Connectivity
+psycopg[binary]==3.3.11
+
+# Data Processing
+pandas==3.1.2
+
+# Workflow Orchestration
+prefect==3.10.0
+
+# Dashboard and Visualisation
+streamlit==1.69.0
+plotly==7.3.0

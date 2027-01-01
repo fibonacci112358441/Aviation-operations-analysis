@@ -1,0 +1,117 @@
+services:
+
+  # 1. Database Service:
+  # Create an independent PostgreSQL database container
+  postgres:
+    image: postgres:17
+    restart: unless-stopped
+
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+
+    ports:
+      - "127.0.0.1:55432:5432"
+
+    # Persistent Data Storage
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+    # Database Health Monitoring
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # 2. Dashboard Service:
+  # Run the existing aviation analytics image
+  dashboard:
+
+    # Automated Image Build:
+    # Build the application from the project source code
+    build:
+      context: .
+      dockerfile: Dockerfile
+
+    image: aviation-platform:0.1
+    restart: unless-stopped
+
+    environment:
+      PGHOST: postgres
+      PGPORT: "5432"
+      PGDATABASE: ${POSTGRES_DB}
+      PGUSER: ${POSTGRES_USER}
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+
+    ports:
+      - "127.0.0.1:8502:8501"
+
+    # Service Dependency Management
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+     # 3. Workflow Orchestration Service:
+  # Manage scheduling, flow states and execution logs
+  prefect-server:
+    image: aviation-platform:0.1
+    restart: unless-stopped
+
+    # Command Override:
+    # Run Prefect Server instead of Streamlit
+    command: prefect server start --host 0.0.0.0
+
+    # Metadata Database Configuration
+    environment:
+      PREFECT_SERVER_DATABASE_CONNECTION_URL: "postgresql+asyncpg://${PREFECT_DB_USER}:${PREFECT_DB_PASSWORD}@postgres:5432/${PREFECT_DB}"
+      PREFECT_SERVER_UI_API_URL: "http://localhost:4201/api"
+
+    # Port Mapping
+    ports:
+      - "127.0.0.1:4201:4200"
+
+    # Service Dependency Management
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+    # API Health Monitoring
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:4200/api/health', timeout=5)"]
+      interval: 15s
+      timeout: 10s
+      retries: 5
+      start_period: 60s
+
+  # 4. Automated ETL Pipeline:
+  # Execute the existing scheduled aviation workflow
+  pipeline:
+    image: aviation-platform:0.1
+    restart: unless-stopped
+
+    # Workflow Execution
+    command: python -m pipelines.live_aircraft_flow
+
+    # Service Networking and Database Configuration
+    environment:
+      PREFECT_API_URL: "http://prefect-server:4200/api"
+      PGHOST: postgres
+      PGPORT: "5432"
+      PGDATABASE: ${POSTGRES_DB}
+      PGUSER: ${POSTGRES_USER}
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+
+    # Execution Dependency Management
+    depends_on:
+      postgres:
+        condition: service_healthy
+      prefect-server:
+        condition: service_healthy      
+
+
+# 3. Persistent Storage:
+# Preserve database records across container restarts
+volumes:
+  postgres_data:

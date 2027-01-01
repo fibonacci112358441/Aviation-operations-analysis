@@ -1,0 +1,29 @@
+# Local Python environment
+.venv/
+venv/
+
+# Python cache
+**/__pycache__/
+**/*.pyc
+.pytest_cache/
+
+# IDE and local configuration
+.vscode/
+.agents/
+.claude/
+.DS_Store
+
+# Version control
+.git/
+
+# Secrets and database files
+.env
+.env.*
+**/*.db
+**/*.sqlite
+**/*.sqlite3
+
+# Local datasets and research notebooks
+data/
+notebooks/
+docs/

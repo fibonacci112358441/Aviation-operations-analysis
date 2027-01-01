@@ -1,130 +1,164 @@
-# Aviation Operations & Data Quality Analysis
+# Aviation Data Platform
 
-**Python · Pandas · SQLite · SQL · Tableau**
+An end-to-end aviation data engineering and analytics platform
+integrating automated data ingestion, relational databases,
+data quality validation, statistical analysis, graph analytics,
+interactive visualisation and containerised services.
 
-A portfolio of two complementary aviation data analysis modules using historical aircraft trajectory observations: flight activity and anomaly exploration, and a follow-up study of tracking data continuity. The project combines data quality assessment, exploratory analysis, SQL analytics and interactive business intelligence reporting.
+## 1. Project Overview
 
-## Interactive Dashboard
+This project investigates aviation observation continuity,
+operational characteristics and network connectivity through
+an integrated data engineering and analytics workflow.
 
-[**Open the Tableau Public dashboard →**](https://public.tableau.com/views/FlightTrackingContinuityDashboard/Dashboard1?:language=en-US&:sid=&:redirect=auth&:display_count=n&:origin=viz_share_link)
+The platform transforms raw aviation observations into structured,
+validated and analysis-ready datasets, supporting operational
+monitoring, statistical investigation and interactive reporting.
 
-The dashboard contains three KPI cards, an aircraft-level scatter plot, a continuity segmentation chart and a Top 10 long-gap ranking. Select a continuity category to explore the corresponding observations in the scatter plot.
+## 2. Technology Stack
 
-## Module 1 — Aviation Operations and Anomaly Analysis
+| Category | Technologies |
+|---|---|
+| Programming | Python, SQL |
+| Database | PostgreSQL |
+| Data Processing | Pandas, NumPy |
+| Workflow Orchestration | Prefect |
+| Statistical Analysis | SciPy, Statsmodels |
+| Graph Analytics | NetworkX, Union-Find, K-Triangle Core |
+| Visualisation | Matplotlib, Seaborn, Plotly |
+| Dashboard | Streamlit |
+| Testing | Pytest |
+| Containerisation | Docker, Docker Compose |
+| Version Control | Git, GitHub |
 
-Coursework-based analysis of aviation activity, trajectory anomalies and ACAS-related vertical rates. The analysis uses historical aircraft observations to explore operational patterns and data quality. The figures below illustrate the earlier analysis; they are separate from the 500-file continuity sample used in Module 2.
-
-### Flight activity heatmap
-
-![Flight activity heatmap](reports/figures/activity_heatmap.png)
-
-### Trajectory anomaly analysis
-
-![Trajectory anomaly analysis](reports/figures/trajectory_anomalies.png)
-
-### ACAS vertical rate analysis
-
-![ACAS vertical rate analysis](reports/figures/acas_vertical_rates.png)
-
-[Data quality report (CSV)](reports/data_quality_report.csv)
-
-## Module 2 — Flight Tracking Continuity Analysis
-
-### Project Overview
-
-The project investigates the frequency and continuity of aircraft position observations in an archived flight-tracking dataset. Its purpose is to identify differences in observation quality and communicate the limitations of tracking data, rather than to assess flight safety or actual airspace coverage.
-
-### Key Results
-
-| Metric | Result |
-| --- | ---: |
-| Available trajectory files | 76,917 |
-| Randomly selected files | 500 |
-| Extracted observations | 728,166 |
-| Retained observations after cleaning | 728,165 |
-| Valid consecutive observation intervals | 727,018 |
-| Median observation interval | 4.02 seconds |
-| Intervals over 30 seconds | 8,174 (1.12%) |
-| Intervals over 60 seconds | 4,752 (0.65%) |
-| Aircraft IDs with at least 100 intervals | 428 |
-
-The Tableau aircraft-count KPI shows 493 identifiers with valid intervals; the 500 figure refers to the original sampled files and identifiers before interval aggregation. The overall long-gap rate is calculated as the total number of intervals exceeding 60 seconds divided by the total number of valid intervals, not the average of aircraft-level percentages.
-
-### Analytical Workflow
+## 3. System Architecture
 
 ```mermaid
-flowchart LR
-    A[Historical trajectory JSON / gzip] --> B[Random sample: 500 files]
-    B --> C[Data validation and cleaning]
-    C --> D[Observation interval features]
-    D --> E[SQLite and SQL analytics]
-    E --> F[Matplotlib charts and CSV reports]
-    F --> G[Tableau dashboard]
+flowchart TD
+    A[Live Aviation API] --> C[Python ETL Pipeline]
+    B[Historical and Reference Data] --> D[Batch Data Processing]
+    C --> E[(PostgreSQL)]
+    D --> E
+    P[Prefect Orchestration] --> C
+    E --> F[Data Quality Validation]
+    E --> G[SQL Analytical Views]
+    G --> H[Jupyter Notebooks]
+    G --> I[Streamlit Dashboard]
+    H --> J[Statistical and Graph Analytics]
 ```
 
-- **Data ingestion:** detect gzip compression, parse nested JSON, extract timestamps and position attributes; sample files reproducibly using random seed 42.
-- **Data quality:** profile missing values and duplicates, validate coordinate ranges, preserve ground-state information separately from numerical altitude.
-- **Feature engineering:** collapse repeated aircraft timestamps for temporal analysis and calculate consecutive observation intervals using grouped time differences.
-- **SQL analytics:** load interval-level and aircraft-level tables into SQLite; use aggregation, ranking, CTEs and `CASE WHEN` to calculate and compare metrics.
-- **BI reporting:** export analytical CSVs, create Tableau calculated fields, weighted KPIs, sample-size filters, rankings and interactive chart filtering.
+The PostgreSQL database, Prefect server, scheduled ETL
+pipeline and Streamlit dashboard run as separate services
+within a local Docker Compose environment.
 
-### Continuity Visualisations
+## 4. Data Engineering
 
-#### Observation interval distribution (up to 60 seconds)
+- Live aviation data ingestion through API requests.
+- Historical and reference data processing.
+- Automated extraction, transformation and loading.
+- PostgreSQL relational database design and SQL analytical views.
+- Missing-value, duplicate and coordinate validation.
+- Scheduled workflows with five-minute collection intervals.
+- Task retries, execution logging and workflow monitoring.
 
-![Distribution of observation intervals](notebook/figures/interval_distribution.png)
+## 5. Data Analytics
 
-#### Observation interval percentiles
+### Exploratory Data Analysis
 
-![Observation interval percentiles](notebook/figures/interval_percentiles.png)
+- Descriptive statistics and distribution analysis.
+- Aviation observation continuity.
+- Temporal patterns and operational characteristics.
+- Data quality and anomaly exploration.
 
-#### Aircraft continuity segmentation
+[View Notebook 01](notebooks/01_exploratory_data_analysis.ipynb)
 
-![Aircraft continuity segments](notebook/figures/continuity_segments.png)
+### Advanced Diagnostic Analysis
 
-### Findings
+- Statistical hypothesis testing.
+- Paired aircraft-level comparisons.
+- Bootstrap confidence intervals.
+- Multivariable logistic regression.
+- Cluster-robust statistical inference.
+- Interaction effect analysis.
+- Graph connectivity and cycle detection.
+- K-triangle core decomposition and graph queries.
 
-- Half of the observed intervals were no longer than 4.02 seconds, and 95% were no longer than 19.88 seconds.
-- The mean interval (21.45 seconds) exceeds the median, indicating a right-skewed distribution with a long tail.
-- Among 428 aircraft IDs with at least 100 intervals, 308 have a long-gap rate of at most 1%, 109 have a rate above 1% and at most 5%, and 11 have a rate above 5%.
-- Aggregate statistics can obscure differences across aircraft identifiers. Aircraft-level rankings support further data quality investigation rather than safety risk assessment.
+[View Notebook 02](notebooks/02_advanced_diagnostic_analysis.ipynb)
 
-## Repository Structure
+### Selected Analytical Findings
+
+The diagnostic logistic regression analysis examined
+155,012 observations.
+
+After adjustment for speed group, ground status was associated
+with higher odds of long observation gaps than airborne status
+(odds ratio: 2.86; 95% confidence interval: 1.21–6.76).
+
+A separate paired bootstrap analysis examined differences
+across 121 aircraft using 10,000 bootstrap iterations.
+
+These findings are exploratory associations rather than
+evidence of causation.
+
+Graph algorithms are evaluated separately using a
+demonstration airport network.
+
+## 6. Interactive Dashboard
+
+The Streamlit dashboard connects to PostgreSQL and provides
+interactive visualisation of aviation monitoring and analytical
+data.
+
+## 7. Software Engineering and Deployment
+
+- Modular Python source code.
+- Automated unit testing with Pytest.
+- Environment-based configuration management.
+- Reproducible containerised runtime environments.
+- Multi-service orchestration using Docker Compose.
+- Service health checks and dependency management.
+- Persistent PostgreSQL storage.
+
+The containerised Prefect workflow has been successfully
+executed and monitored through the local Prefect interface.
+
+## 8. Repository Structure
 
 ```text
 Aviation-operations-analysis/
-├── README.md
-├── requirements.txt
-├── notebook/
-│   ├── coverage_analysis.ipynb
-│   ├── figures/
-│   │   ├── interval_distribution.png
-│   │   ├── interval_percentiles.png
-│   │   └── continuity_segments.png
-│   └── reports/
-│       ├── aircraft_continuity_summary.csv
-│       ├── continuity_kpis.csv
-│       └── continuity_segments.csv
-└── reports/
-    ├── data_quality_report.csv
-    └── figures/
-        ├── activity_heatmap.png
-        ├── trajectory_anomalies.png
-        └── acas_vertical_rates.png
+├── docs/                  # Technical documentation
+├── notebooks/             # Statistical and exploratory analysis
+├── pipelines/             # Prefect workflows
+├── sql/                   # Database schema and analytical views
+├── src/                   # Data processing and graph algorithms
+├── tests/                 # Automated unit tests
+├── dashboard.py           # Streamlit dashboard
+├── fetch_aircraft.py      # Live data ingestion
+├── Dockerfile             # Application container definition
+├── docker-compose.yml     # Multi-service orchestration
+├── requirements.txt       # Runtime dependencies
+└── .env.example           # Environment configuration template
 ```
 
-## Data Source and Reproduction (Module 2)
+## 9. Project Roadmap
 
-- Source: [adsb.lol historical data archive](https://www.adsb.lol/docs/open-data/historical), using aircraft trajectory files from the 2026-10-01 archive. The data provider publishes its archive under the [Open Database License (ODbL) 1.0](https://opendatacommons.org/licenses/odbl/1-0/).
-- Use the corresponding production release and extract its `traces/` directory. Raw trajectory files are not distributed in this repository. The saved results depend on the exact source release and file set.
-- Install the Python dependencies with `python -m pip install -r requirements.txt`. In the notebook, set `data_dir` to the extracted `traces/` directory and run the cells in order from a fresh kernel. Use the `notebook/` directory as the working directory so relative output paths match the repository structure.
-- The sampling uses a sorted file list and seed 42. Identical source files and the same analysis environment are needed to reproduce the saved figures and statistics.
-- Analytical CSVs and visualisations derived from the archive are attributed to adsb.lol; redistribution of derived databases is subject to ODbL 1.0. Aircraft identifiers in the Tableau CSV are replaced with sequential sample labels, which are not guaranteed to provide anonymity.
+- [x] Data ingestion and transformation
+- [x] PostgreSQL database integration
+- [x] Automated workflow orchestration
+- [x] Data quality validation
+- [x] Exploratory data analysis
+- [x] Advanced diagnostic analysis
+- [x] Graph analytics
+- [x] Interactive dashboard
+- [x] Automated testing
+- [x] Local Docker containerisation
+- [ ] Predictive modelling
+- [ ] Decision support analysis
+- [ ] Cloud deployment
 
-## Limitations and Scope
+## 10. Author
 
-- The 500-file sample is exploratory; it is not a representative sample of global traffic or receiver coverage.
-- Gaps may reflect aircraft activity, data recording practices or receiver availability. They cannot be attributed to a single cause from these data alone.
-- The 30- and 60-second thresholds and the minimum of 100 intervals are analyst-defined exploratory choices, not official aviation safety standards.
-- The overall KPIs and the filtered aircraft-level charts use different statistical populations; the Top 10 ranking uses the filtered population.
-- This portfolio extends experience gained in COMP9321 through a distinct sampling and continuity analysis workflow. The earlier coursework analysis is presented separately from the follow-up continuity study. AI assistance was used during development and documentation.
+Xinxue Li
+
+Master of Information Technology  
+University of New South Wales (UNSW)

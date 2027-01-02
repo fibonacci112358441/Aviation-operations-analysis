@@ -21,7 +21,7 @@ jobs:
 
       # Step 2: Configure Python runtime
       - name: Set up Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v7
         with:
           python-version: "3.13"
           cache: pip
@@ -40,3 +40,37 @@ jobs:
       # Step 5: Validate Docker image build
       - name: Build Docker image
         run: docker build -t aviation-platform:ci .
+  publish-image:
+    needs: test-and-build
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+
+    permissions:
+      contents: read
+      packages: write
+
+    steps:
+      # Retrieve source code
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+      # Authenticate with GitHub Container Registry
+      - name: Login to GHCR
+        env:
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          echo "$GHCR_TOKEN" | docker login ghcr.io \
+            -u "$GITHUB_ACTOR" --password-stdin
+
+      # Build and publish Docker image
+      - name: Build and publish image
+        run: |
+          IMAGE="ghcr.io/${GITHUB_REPOSITORY,,}"
+
+          docker build \
+            --label "org.opencontainers.image.source=https://github.com/$GITHUB_REPOSITORY" \
+            -t "$IMAGE:latest" \
+            -t "$IMAGE:$GITHUB_SHA" .
+
+          docker push "$IMAGE:latest"
+          docker push "$IMAGE:$GITHUB_SHA"

@@ -3,6 +3,8 @@ name: Aviation Platform CI
 on:
   push:
     branches: [main]
+    paths-ignore:
+      - 'aviation_demo/aviation_dashboard_snapshot.csv'
   pull_request:
     branches: [main]
   workflow_dispatch:
